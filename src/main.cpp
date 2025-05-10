@@ -3,13 +3,13 @@
 
 // === PIN SETUP ===
 #define SOUND_PIN A0
-#define PIR_PIN D6
-#define DHT_PIN D5
-#define BUZZER_PIN D7
-#define SOUND_LED D1
-#define PIR_LED D2
-#define TEMP_LED D3
-#define BUTTON_PIN D4
+#define PIR_PIN D4
+#define DHT_PIN D1
+#define BUZZER_PIN D6
+#define SOUND_LED D8
+#define PIR_LED D7
+#define TEMP_LED D5
+#define BUTTON_PIN D2
 
 // === SENSOR SETUP ===
 #define DHTTYPE DHT11
@@ -102,6 +102,18 @@ void loop() {
   } else {
     digitalWrite(BUZZER_PIN, HIGH);
   }
+
+  // Serial monitor output for sensor values
+  Serial.print("Sound: ");
+  Serial.print(soundValue);
+  Serial.print(" | Motion: ");
+  Serial.print(motionTriggered ? "Detected" : "None");
+  Serial.print(" | Temp: ");
+  Serial.print(temp);
+  Serial.print(" C");
+  Serial.print(" | Humidity: ");
+  Serial.print(hum);
+  Serial.println(" %");
 
   delay(100); // loop stabil
 }
