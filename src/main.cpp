@@ -9,13 +9,14 @@
 
 // === WiFi & Blynk Auth Token ===
 char auth[] = "QsH6DJVwHIDJli_j7bwHGFhbkmEib4Wx";
-char ssid[] = "Jezina Light 1";
+char ssid[] = "Jezina light 1";
 char pass[] = "12345678";
 
 // === Blynk Virtual Pins ===
 #define V0 0  // Virtual Pin untuk sensor suara
 #define V1 1  // Virtual Pin untuk sensor PIR
 #define V2 2  // Virtual Pin untuk sensor suhu
+#define V3 3  // Virtual Pin untuk sensor kelembaban
 
 // === PIN SETUP ===
 #define SOUND_PIN A0
@@ -65,7 +66,7 @@ void setup() {
     delay(500);
     Serial.print(".");
   }
-  Serial.println(" connected");
+  Serial.println("\nconnected");
 
   Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass);
 }
@@ -101,7 +102,7 @@ void loop() {
 
   // === SENSOR SUARA ===
   int soundValue = analogRead(SOUND_PIN);  // 0–1023
-  if (soundValue > 600) {
+  if (soundValue > 100) {
     digitalWrite(SOUND_LED, HIGH);
     soundTriggered = true;
   } else {
@@ -135,6 +136,7 @@ void loop() {
   Blynk.virtualWrite(V0, soundValue);
   Blynk.virtualWrite(V1, motionTriggered);
   Blynk.virtualWrite(V2, temp);
+  Blynk.virtualWrite(V3, hum);
 
   delay(100); // loop stabil
 }
