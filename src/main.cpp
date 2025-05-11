@@ -102,6 +102,8 @@ void loop() {
 
   // === SENSOR SUARA ===
   int soundValue = analogRead(SOUND_PIN);  // 0–1023
+  Serial.print("Sound raw: ");
+  Serial.println(soundValue);
   if (soundValue > 100) {
     digitalWrite(SOUND_LED, HIGH);
     soundTriggered = true;
