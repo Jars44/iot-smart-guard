@@ -20,13 +20,13 @@ char pass[] = "12345678";
 
 // === PIN SETUP ===
 #define SOUND_PIN A0
-#define PIR_PIN D4
 #define DHT_PIN D1
+#define PIR_PIN D2
+#define DHT_LED D3
+#define PIR_LED D4
+#define SOUND_LED D5
 #define BUZZER_PIN D6
-#define SOUND_LED D8
-#define PIR_LED D7
-#define TEMP_LED D5
-#define BUTTON_PIN D2
+#define BUTTON_PIN D7
 
 // === SENSOR SETUP ===
 #define DHTTYPE DHT11
@@ -52,11 +52,11 @@ void setup() {
 
   pinMode(SOUND_LED, OUTPUT);
   pinMode(PIR_LED, OUTPUT);
-  pinMode(TEMP_LED, OUTPUT);
+  pinMode(DHT_LED, OUTPUT);
   pinMode(BUZZER_PIN, OUTPUT);
   digitalWrite(SOUND_LED, LOW);
   digitalWrite(PIR_LED, LOW);
-  digitalWrite(TEMP_LED, LOW);
+  digitalWrite(DHT_LED, LOW);
   digitalWrite(BUZZER_PIN, LOW);
 
   // Connect to WiFi and Blynk
@@ -92,7 +92,7 @@ void loop() {
     // Matikan semua output dan reset flags
     digitalWrite(SOUND_LED, LOW);
     digitalWrite(PIR_LED, LOW);
-    digitalWrite(TEMP_LED, LOW);
+    digitalWrite(DHT_LED, LOW);
     digitalWrite(BUZZER_PIN, LOW);
     motionTriggered = false;
     soundTriggered = false;
@@ -102,9 +102,8 @@ void loop() {
 
   // === SENSOR SUARA ===
   int soundValue = analogRead(SOUND_PIN);  // 0–1023
-  Serial.print("Sound raw: ");
-  Serial.println(soundValue);
-  if (soundValue > 100) {
+  soundValue = map(soundValue, 0, 1023, 0, 100);  // Normalisasi ke 0-100
+  if (soundValue > 70) {
     digitalWrite(SOUND_LED, HIGH);
     soundTriggered = true;
   } else {
@@ -117,18 +116,18 @@ void loop() {
   digitalWrite(PIR_LED, motionTriggered ? HIGH : LOW);
 
   // === SENSOR SUHU/KELEMBABAN ===
-  float temp = dht.readTemperature();
-  float hum = dht.readHumidity();
-  if (!isnan(temp) && !isnan(hum) && (temp > 30.0 || hum > 70.0)) {
-    digitalWrite(TEMP_LED, HIGH);
+  int temp = dht.readTemperature();
+  int hum = dht.readHumidity();
+  if (!isnan(temp) && !isnan(hum) && (temp > 30 || hum > 70)) {
+    digitalWrite(DHT_LED, HIGH);
     tempTriggered = true;
   } else {
-    digitalWrite(TEMP_LED, LOW);
+    digitalWrite(DHT_LED, LOW);
     tempTriggered = false;
   }
 
   // === LOGIKA BUZZER ===
-  if (motionTriggered || soundTriggered || tempTriggered) {
+  if (motionTriggered || soundTriggered) {
     digitalWrite(BUZZER_PIN, LOW);  // karena buzzer negatif ke D7
   } else {
     digitalWrite(BUZZER_PIN, HIGH);
