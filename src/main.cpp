@@ -59,12 +59,16 @@ void setup() {
   digitalWrite(DHT_LED, LOW);
   digitalWrite(BUZZER_PIN, LOW);
 
+  // Enable watchdog timer
+  ESP.wdtEnable(WDTO_8S);
+
   // Connect to WiFi and Blynk
   WiFi.begin(ssid, pass);
   Serial.print("Connecting to WiFi");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
+    ESP.wdtFeed();
   }
   Serial.println("\nconnected");
 
@@ -100,9 +104,25 @@ void loop() {
     return;
   }
 
-  // === SENSOR SUARA ===
-  int soundValue = analogRead(SOUND_PIN);  // 0–1023
-  soundValue = map(soundValue, 0, 1023, 0, 100);  // Normalisasi ke 0-100
+// === SENSOR SUARA ===
+  // Moving average filter for sound sensor
+  const int soundBufferSize = 5;
+  static int soundBuffer[soundBufferSize] = {0};
+  static int soundIndex = 0;
+  static bool soundBufferFilled = false;
+
+  int rawSoundValue = analogRead(SOUND_PIN);  // 0–1023
+  soundBuffer[soundIndex] = map(rawSoundValue, 0, 1023, 0, 100);  // Normalisasi ke 0-100
+  soundIndex = (soundIndex + 1) % soundBufferSize;
+  if (soundIndex == 0) soundBufferFilled = true;
+
+  int soundSum = 0;
+  int count = soundBufferFilled ? soundBufferSize : soundIndex;
+  for (int i = 0; i < count; i++) {
+    soundSum += soundBuffer[i];
+  }
+  int soundValue = soundSum / count;
+
   if (soundValue > 70) {
     digitalWrite(SOUND_LED, HIGH);
     soundTriggered = true;
@@ -113,6 +133,7 @@ void loop() {
 
   // === SENSOR PIR ===
   motionTriggered = digitalRead(PIR_PIN);
+  Serial.println("Motion:" + String(motionTriggered));
   digitalWrite(PIR_LED, motionTriggered ? HIGH : LOW);
 
   // === SENSOR SUHU/KELEMBABAN ===
