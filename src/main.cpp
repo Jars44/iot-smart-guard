@@ -123,7 +123,7 @@ void loop() {
   }
   int soundValue = soundSum / count;
 
-  if (soundValue > 70) {
+  if (soundValue > 50) {
     digitalWrite(SOUND_LED, HIGH);
     soundTriggered = true;
   } else {
