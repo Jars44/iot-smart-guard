@@ -1,16 +1,12 @@
 #define BLYNK_TEMPLATE_ID "TMPL6BSW58z-_"
 #define BLYNK_TEMPLATE_NAME "iot smart guard"
-#define BLYNK_AUTH_TOKEN "QsH6DJVwHIDJli_j7bwHGFhbkmEib4Wx"
+#define BLYNK_FIRMWARE_VERSION        "1.0.1"
+#define BLYNK_PRINT Serial
 
-#include <Arduino.h>
+#define APP_DEBUG
+
+#include <BlynkEdgent.h>
 #include <DHT.h>
-#include <ESP8266WiFi.h>
-#include <BlynkSimpleEsp8266.h>
-#include <BlynkTimer.h>
-
-char auth[] = BLYNK_AUTH_TOKEN;
-char ssid[] = "Jezina light 1";
-char pass[] = "12345678";
 
 #define V0 0  // suara
 #define V1 1  // PIR
@@ -45,13 +41,11 @@ float lastHum = 0;
 BlynkTimer timer;
 
 void sendDataToBlynk() {
-  // Ambil data sensor sekali, simpan
   int soundValue = analogRead(SOUND_PIN);
   bool motionNow = digitalRead(PIR_PIN);
   float temp = dht.readTemperature();
   float hum = dht.readHumidity();
 
-  // Kirim hanya jika berubah signifikan
   if (abs(soundValue - lastSound) > 10) {
     Blynk.virtualWrite(V0, soundValue);
     lastSound = soundValue;
@@ -73,9 +67,10 @@ void sendDataToBlynk() {
   }
 }
 
-void setup() {
+void setup()
+{
   Serial.begin(115200);
-  dht.begin();
+  delay(100);
 
   pinMode(PIR_PIN, INPUT);
   pinMode(SOUND_PIN, INPUT);
@@ -90,24 +85,17 @@ void setup() {
   digitalWrite(DHT_LED, LOW);
   digitalWrite(BUZZER_PIN, LOW);
 
-  WiFi.begin(ssid, pass);
-  Serial.print("Connecting to WiFi...");
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println("\nWiFi connected");
+  dht.begin();
+  BlynkEdgent.begin();
 
-  Blynk.begin(auth, ssid, pass);
-
-  timer.setInterval(3000L, sendDataToBlynk);  // Kirim setiap 3 detik
+  timer.setInterval(3000L, sendDataToBlynk);
 }
 
-void loop() {
-  Blynk.run();
+void loop()
+{
+  BlynkEdgent.run();
   timer.run();
 
-  // Tombol tahan 3 detik untuk ON/OFF sistem
   static bool prevButtonState = HIGH;
   bool currButtonState = digitalRead(BUTTON_PIN);
   if (currButtonState == LOW && prevButtonState == HIGH) {
@@ -117,7 +105,7 @@ void loop() {
     systemOn = !systemOn;
     Serial.println(systemOn ? "Sistem AKTIF" : "Sistem NONAKTIF");
     buttonHeld = false;
-    delay(1000);  // Debounce delay
+    delay(1000);
   } else if (currButtonState == HIGH) {
     buttonHeld = false;
   }
@@ -134,7 +122,7 @@ void loop() {
     return;
   }
 
-  // Moving average filter untuk sensor suara
+  // Moving average filter suara
   const int soundBufferSize = 5;
   static int soundBuffer[soundBufferSize] = {0};
   static int soundIndex = 0;
@@ -158,11 +146,9 @@ void loop() {
     soundTriggered = false;
   }
 
-  // Sensor gerak PIR
   motionTriggered = digitalRead(PIR_PIN);
   digitalWrite(PIR_LED, motionTriggered ? HIGH : LOW);
 
-  // Sensor suhu & kelembaban
   float temp = dht.readTemperature();
   float hum = dht.readHumidity();
   if (!isnan(temp) && !isnan(hum) && (temp > 30 || hum > 70)) {
@@ -173,9 +159,8 @@ void loop() {
     tempTriggered = false;
   }
 
-  // Logika buzzer
   if (motionTriggered || soundTriggered) {
-    digitalWrite(BUZZER_PIN, LOW);  // aktif karena logika terbalik
+    digitalWrite(BUZZER_PIN, LOW);
   } else {
     digitalWrite(BUZZER_PIN, HIGH);
   }
