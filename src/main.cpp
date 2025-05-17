@@ -6,7 +6,7 @@
 #include <DHT.h>
 #include <ESP8266WiFi.h>
 #include <BlynkSimpleEsp8266.h>
-#include <BlynkTimer.h>
+#include <Blynk/BlynkTimer.h>
 
 char auth[] = BLYNK_AUTH_TOKEN;
 char ssid[] = "Jezina light 1";
