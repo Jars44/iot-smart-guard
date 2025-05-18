@@ -7,6 +7,7 @@
 #include <ESP8266WiFi.h>
 #include <BlynkSimpleEsp8266.h>
 #include <Blynk/BlynkTimer.h>
+#include <ESP8266HTTPClient.h>
 
 char auth[] = BLYNK_AUTH_TOKEN;
 char ssid[] = "Jezina light 1";
@@ -44,6 +45,8 @@ float lastHum = 0;
 
 BlynkTimer timer;
 
+const char* xamppServerUrl = "http://192.168.1.100/iot-dashboard/receive_data.php";
+
 void sendDataToBlynk() {
   // Ambil data sensor sekali, simpan
   int soundValue = analogRead(SOUND_PIN);
@@ -70,6 +73,37 @@ void sendDataToBlynk() {
   if (!isnan(hum) && abs(hum - lastHum) > 2.0) {
     Blynk.virtualWrite(V3, hum);
     lastHum = hum;
+  }
+}
+
+void sendDataToXampp() {
+  if (WiFi.status() == WL_CONNECTED) {
+    HTTPClient http;
+    WiFiClient client;
+    http.begin(client, xamppServerUrl);
+    http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+
+    int soundValue = analogRead(SOUND_PIN);
+    bool motionNow = digitalRead(PIR_PIN);
+    float temp = dht.readTemperature();
+    float hum = dht.readHumidity();
+
+    String postData = "sound=" + String(soundValue) +
+                      "&motion=" + String(motionNow) +
+                      "&temp=" + String(temp) +
+                      "&hum=" + String(hum);
+
+    int httpResponseCode = http.POST(postData);
+
+    if (httpResponseCode > 0) {
+      String response = http.getString();
+      Serial.println("XAMPP Response: " + response);
+    } else {
+      Serial.println("Error sending data to XAMPP: " + String(httpResponseCode));
+    }
+    http.end();
+  } else {
+    Serial.println("WiFi not connected");
   }
 }
 
@@ -101,6 +135,7 @@ void setup() {
   Blynk.begin(auth, ssid, pass);
 
   timer.setInterval(3000L, sendDataToBlynk);  // Kirim setiap 3 detik
+  timer.setInterval(3000L, sendDataToXampp);  // Kirim ke XAMPP setiap 3 detik
 }
 
 void loop() {
@@ -127,7 +162,7 @@ void loop() {
     digitalWrite(SOUND_LED, LOW);
     digitalWrite(PIR_LED, LOW);
     digitalWrite(DHT_LED, LOW);
-    digitalWrite(BUZZER_PIN, LOW);
+    digitalWrite(BUZZER_PIN, HIGH); 
     motionTriggered = false;
     soundTriggered = false;
     tempTriggered = false;
@@ -135,28 +170,21 @@ void loop() {
   }
 
   // Moving average filter untuk sensor suara
-  const int soundBufferSize = 5;
-  static int soundBuffer[soundBufferSize] = {0};
-  static int soundIndex = 0;
-  static bool soundBufferFilled = false;
+  int rawValue = analogRead(SOUND_PIN);       // Baca nilai analog (0 - 1023)
+  int soundLevel = map(rawValue, 0, 1023, 0, 100);    // Konversi ke 0-100 (opsional)
 
-  int rawSoundValue = analogRead(SOUND_PIN);
-  soundBuffer[soundIndex] = map(rawSoundValue, 0, 1023, 0, 100);
-  soundIndex = (soundIndex + 1) % soundBufferSize;
-  if (soundIndex == 0) soundBufferFilled = true;
+  Serial.print("Sound Level: ");
+  Serial.println(soundLevel);
 
-  int soundSum = 0;
-  int count = soundBufferFilled ? soundBufferSize : soundIndex;
-  for (int i = 0; i < count; i++) soundSum += soundBuffer[i];
-  int soundValue = soundSum / count;
-
-  if (soundValue > 50) {
-    digitalWrite(SOUND_LED, HIGH);
-    soundTriggered = true;
+  if (soundLevel > 40) {
+    Serial.println("Terdeteksi suara keras!");
+    digitalWrite(SOUND_LED, HIGH);   // Nyalakan LED jika suara keras
+    delay(500);                    // Tahan LED nyala 0.5 detik
   } else {
-    digitalWrite(SOUND_LED, LOW);
-    soundTriggered = false;
+    digitalWrite(SOUND_LED, LOW);    // Matikan LED jika tidak ada suara keras
   }
+
+  delay(100); // Delay untuk stabilitas pembacaan
 
   // Sensor gerak PIR
   motionTriggered = digitalRead(PIR_PIN);
