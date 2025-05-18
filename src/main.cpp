@@ -122,7 +122,7 @@ void setup() {
   digitalWrite(SOUND_LED, LOW);
   digitalWrite(PIR_LED, LOW);
   digitalWrite(DHT_LED, LOW);
-  digitalWrite(BUZZER_PIN, LOW);
+  digitalWrite(BUZZER_PIN, HIGH); // Buzzer off (logika terbalik)
 
   WiFi.begin(ssid, pass);
   Serial.print("Connecting to WiFi...");
@@ -135,7 +135,7 @@ void setup() {
   Blynk.begin(auth, ssid, pass);
 
   timer.setInterval(3000L, sendDataToBlynk);  // Kirim setiap 3 detik
-  timer.setInterval(3000L, sendDataToXampp);  // Kirim ke XAMPP setiap 3 detik
+  timer.setInterval(1000L, sendDataToXampp);  // Kirim ke XAMPP setiap 1 detik
 }
 
 void loop() {
