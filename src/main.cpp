@@ -45,7 +45,7 @@ float lastHum = 0;
 
 BlynkTimer timer;
 
-const char* xamppServerUrl = "http://192.168.1.100/iot-dashboard/receive_data.php";
+const char* xamppServerUrl = "http://192.168.1.6/iot-dashboard/receive_data.php";
 
 void sendDataToBlynk() {
   // Ambil data sensor sekali, simpan
@@ -171,12 +171,12 @@ void loop() {
 
   // Moving average filter untuk sensor suara
   int rawValue = analogRead(SOUND_PIN);       // Baca nilai analog (0 - 1023)
-  int soundLevel = map(rawValue, 0, 1023, 0, 100);    // Konversi ke 0-100 (opsional)
+  int soundValue = map(rawValue, 0, 1023, 0, 100);    // Konversi ke 0-100 (opsional)
 
   Serial.print("Sound Level: ");
-  Serial.println(soundLevel);
+  Serial.println(soundValue);
 
-  if (soundLevel > 40) {
+  if (soundValue > 40) {
     Serial.println("Terdeteksi suara keras!");
     digitalWrite(SOUND_LED, HIGH);   // Nyalakan LED jika suara keras
     delay(500);                    // Tahan LED nyala 0.5 detik
