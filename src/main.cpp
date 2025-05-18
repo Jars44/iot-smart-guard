@@ -179,9 +179,11 @@ void loop() {
   if (soundValue > 40) {
     Serial.println("Terdeteksi suara keras!");
     digitalWrite(SOUND_LED, HIGH);   // Nyalakan LED jika suara keras
+    soundTriggered = true;
     delay(500);                    // Tahan LED nyala 0.5 detik
   } else {
     digitalWrite(SOUND_LED, LOW);    // Matikan LED jika tidak ada suara keras
+    soundTriggered = false;
   }
 
   delay(100); // Delay untuk stabilitas pembacaan
